@@ -43,6 +43,15 @@ public class AutoMessages {
 	private ValueReference<Config, CommentedConfigurationNode> mainConfig;
 	private Locales locales;
 	private ScheduledTask scheduledTask;
+	private static AutoMessages instance;
+
+	public static AutoMessages getInstance() {
+		return instance;
+	}
+
+	public PluginContainer getPluginContainer() {
+		return pluginContainer;
+	}
 
 	public Config getConfig() {
 		return mainConfig.get();
@@ -50,6 +59,7 @@ public class AutoMessages {
 
 	@Inject
 	public AutoMessages(PluginContainer pluginContainer, @ConfigDir(sharedRoot = false) Path configDir) {
+		instance = this;
 		logger = LogManager.getLogger("AutoMessages");
 		this.pluginContainer = pluginContainer;
 		this.configDir = configDir.resolve("Config.conf");
@@ -58,7 +68,7 @@ public class AutoMessages {
 	@Listener
 	public void onServerPreInit(LocaleServiseEvent.Construct event) {
 		load();
-		locales = new Locales(event.getLocaleService(), getConfig().isJsonLocales());
+		locales = new Locales(event.getLocaleService());
 		Sponge.eventManager().registerListeners(pluginContainer, locales);
 	}
 
@@ -70,16 +80,15 @@ public class AutoMessages {
 	@Listener
 	public void onReload(RefreshGameEvent event) {
 		load();
-		locales.reloadMessages();
 		Optional<ServerPlayer> optPlayer = event.cause().first(ServerPlayer.class);
 		if(optPlayer.isPresent()) {
 			ServerPlayer player = optPlayer.get();
-			player.sendMessage(locales.getText(player.locale(), "ReloadMessage"));
+			player.sendMessage(locales.getLocale(player).getReload());
 		} else {
 			Optional<Audience> optAudience = event.cause().first(Audience.class);
 			if(optAudience.isPresent()) {
-				optAudience.get().sendMessage(locales.getText(Sponge.systemSubject().locale(), "ReloadMessage"));
-			} else logger.info(TextUtils.clearDecorations(locales.getText(Sponge.systemSubject().locale(), "ReloadMessage")));
+				optAudience.get().sendMessage(locales.getSystemLocale().getReload());
+			} else logger.info(TextUtils.clearDecorations(locales.getSystemLocale().getReload()));
 		}
 		createTask();
 	}
@@ -102,12 +111,14 @@ public class AutoMessages {
 		}
 		scheduledTask = Sponge.asyncScheduler().submit(
 			Task.builder().interval(getConfig().getUpdateInterval(), TimeUnit.SECONDS).plugin(pluginContainer).execute(() -> {
-				Sponge.server().onlinePlayers().forEach(player -> {
-					if(!locales.getLocalizedMessages(player.locale()).isEmpty()) player.sendMessage(locales.getLocalizedMessages(player.locale()).getText());
-				});
 				if(getConfig().isRandom()) {
+					Sponge.server().onlinePlayers().forEach(player -> {
+						if(!locales.getLocale(player).isEmpty()) player.sendMessage(locales.getLocale(player).random());
+					});
 					locales.updateRandom();
-				} else locales.setNext();
+				} else Sponge.server().onlinePlayers().forEach(player -> {
+						if(!locales.getLocale(player).isEmpty()) player.sendMessage(locales.getLocale(player).next());
+					});
 			}).build()
 		);
 	}
