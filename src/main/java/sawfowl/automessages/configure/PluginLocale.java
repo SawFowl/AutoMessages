@@ -10,10 +10,11 @@ import org.spongepowered.configurate.objectmapping.meta.Setting;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
-import sawfowl.localeapi.api.LocaleReference;
+
+import sawfowl.localeapi.api.Translation;
 
 @ConfigSerializable
-public class PluginLocale implements LocaleReference {
+public class PluginLocale implements Translation {
 
 	@Setting("Messages")
 	private List<Component> messages = Arrays.asList(
