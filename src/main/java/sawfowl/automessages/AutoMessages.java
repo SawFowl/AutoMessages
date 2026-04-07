@@ -27,11 +27,12 @@ import net.kyori.adventure.audience.Audience;
 import sawfowl.automessages.configure.Config;
 import sawfowl.automessages.configure.PluginLocale;
 import sawfowl.localeapi.api.ConfigTypes;
-import sawfowl.localeapi.api.LocaleService;
 import sawfowl.localeapi.api.LocalesList;
 import sawfowl.localeapi.api.TextUtils;
 import sawfowl.localeapi.api.config.ReferencedConfig;
 import sawfowl.localeapi.api.serializetools.ItemStackSerializerType;
+import sawfowl.localeapi.api.services.ConfigurationService;
+import sawfowl.localeapi.api.services.LocaleService;
 
 @Plugin("automessages")
 public class AutoMessages {
@@ -63,10 +64,10 @@ public class AutoMessages {
 		instance = this;
 		logger = LogManager.getLogger("AutoMessages");
 		this.pluginContainer = pluginContainer;
-		config = ReferencedConfig.create(pluginContainer, configDir, "Config", ConfigTypes.HOCON, ItemStackSerializerType.JSON, null, Config.class);
+		config = ConfigurationService.getInstance().createReferencedConfig(pluginContainer, Config.class).setPath(configDir).setName("Config").setType(ConfigTypes.HOCON).setItemStackSerializerType(ItemStackSerializerType.JSON).build();
 		locales = LocaleService.getInstance().createLocales(pluginContainer, PluginLocale.class);
-		if(!locales.contains(Locales.DEFAULT)) locales.createReferencedTranslation(getConfig().getConfigType(), Locales.DEFAULT, PluginLocale.class);
-		if(!locales.contains(Locales.RU_RU)) locales.createReferencedTranslation(getConfig().getConfigType(), Locales.RU_RU, PluginLocale.createRussianLocale());
+		if(!locales.contains(Locales.DEFAULT)) locales.createReferencedTranslation(ConfigTypes.HOCON, Locales.DEFAULT, PluginLocale.class);
+		if(!locales.contains(Locales.RU_RU)) locales.createReferencedTranslation(ConfigTypes.HOCON, Locales.RU_RU, PluginLocale.createRussianLocale());
 	}
 
 	@Listener
